@@ -1,0 +1,40 @@
+from reportlab.platypus import *
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib.pagesizes import A4
+from reportlab.lib import colors
+S=getSampleStyleSheet(); s=[]
+H=lambda t:s.append(Paragraph(t,S['Heading2'])); P=lambda t:s.append(Paragraph(t,S['BodyText']))
+def T(rows,w=None):
+    s.append(Table([[Paragraph(str(c),S['BodyText']) for c in r] for r in rows],colWidths=w,
+      style=[('GRID',(0,0),(-1,-1),.5,colors.grey),('BACKGROUND',(0,0),(-1,0),colors.whitesmoke),('VALIGN',(0,0),(-1,-1),'TOP')]))
+H('CFO memo: should Zippto keep delivering from midnight to 4 AM?')
+P('<b>Decision.</b> Stop free night delivery now and charge Rs 25 to everyone. Keep nights in Bengaluru and Mumbai on a 4-week test with a break-even gate. Pause nights in Gurugram and Hyderabad.')
+H('Three pieces of evidence')
+P('<b>1. Nights lose money.</b> Night orders make Rs -21.52 each against Rs 97.17 by day, about Rs 6.3 lakh lost over 8 weeks. Rider cost is higher (Rs 58) and the store cost adds Rs 70 per order. Basket value is lower (Rs 475 against Rs 575).')
+P('<b>2. Free delivery buys orders at a loss, and the effect fades.</b> Night orders per user rose 14.9%, but night margin per assigned user fell Rs 12.48 (95% CI 10.80 to 14.16). The weekly lift went from 37% in week 1 to 0% in week 8.')
+P('<b>3. No sign of a habit that pays elsewhere.</b> Free delivery did not measurably raise day orders (+1.0%, p = 0.28). Total margin per user, before store cost, fell 2.0% (p = 0.02).')
+H('What the decision is worth (modelled on the last 8 weeks)')
+T([['City','Night margin now','At Rs 25 for all','Per order at Rs 25'],['Bengaluru','-17,816','+64,188','+6.85'],['Mumbai','-84,422','+1,920','+0.23'],['Gurugram','-2,65,380','-2,17,436','-44.60'],['Hyderabad','-2,63,896','-2,17,196','-46.12']])
+P('Keeping only Bengaluru and Mumbai at Rs 25 moves about Rs 6.3 lakh of loss to about Rs 0.66 lakh of profit. Gate: a store-night needs about 37 orders to break even.')
+H('Risks')
+P('The savings in paused cities assume the Rs 2,300 store-night cost is fully avoidable. Mumbai is break-even with no buffer. Demand at Rs 25 is assumed to match the control group. Customers who lose night service may order less by day, which this test cannot measure. Refunds are not deducted; deducting the 22% margin on them lowers night margin to Rs -24.36. Only 8 weeks of data.')
+s.append(PageBreak()); H('M1. Data quality')
+T([['Issue','Rows affected','Fix'],['UTC and IST mixed (all legacy_pos rows are UTC)','102,224 raw','Add 5h30m before deduplication'],['City spellings (Bombay, BLR, Gurgaon, Hyd, case, spaces)','102,359 raw','Map to 4 names'],['Duplicate order_id','3,702 (3,562 orders, 123 refunds, 17 test)','Keep one row per order_id'],['Test orders (is_test, T ids, C_TEST_QA)','917 raw, 900 after dedup','Remove'],['Refunds as negative rows','10,005 after dedup','Sum and join to the original order; its time decides night or day'],['Cancelled orders','8,661','Exclude']],[190,130,190])
+P('Counts: 340,249 raw, 336,547 after deduplication, 335,647 without test orders, of which 316,981 delivered, 10,005 refund rows and 8,661 cancelled.')
+H('M2. Unit economics')
+P('Margin = 22% of (GMV - discount) + delivery fee - rider - Rs 7 packaging - night store cost. All 896 store-nights (16 stores, 56 nights) had at least one order.')
+T([['Band (since launch)','Net revenue','Rider','Packaging','Store','Margin'],['00-04','113.71','58.00','7','70.23','-21.52'],['04-12','138.61','34.00','7','0','97.61'],['12-17','139.88','34.00','7','0','98.88'],['17-24','138.66','35.58','7','0','96.09']])
+P('Night margin per order by city: Bengaluru -1.77, Mumbai -9.41, Gurugram -50.65, Hyderabad -52.14. Night orders are not margin-positive in any city.')
+H('M4. Experiment readout')
+P('<b>Randomisation.</b> 21,098 free and 20,902 control (sample ratio p = 0.34). City mix p = 0.49. Pre-launch orders p = 0.83 and GMV p = 0.53. Account age differs by 3 days (p = 0.009); adjusting for age, pre-orders and city leaves the order effect unchanged (+0.097, CI 0.067 to 0.126).')
+T([['Per assigned user unless stated','Free','Control','Difference (95% CI)'],['Conversion to a night order','21.53%','21.18%','+0.35 pt (-0.43 to 1.14)'],['Night orders (frequency)','0.747','0.650','+0.097 (0.067 to 0.126)'],['Night AOV, per order (Rs)','475.54','474.54','+0.99 (-4.21 to 6.19)'],['Night margin per order, before store (Rs)','37.26','61.99','-24.73 (-25.87 to -23.59)'],['Night margin, before store (Rs)','27.82','40.30','-12.48 (-14.16 to -10.80)'],['All-day margin, before store (Rs)','364.37','371.84','-7.47 (-13.77 to -1.16)']],[190,60,60,200])
+P('<b>Novelty.</b> Weekly lift, weeks 1 to 8: 36.6, 27.2, 12.0, 14.4, 10.2, 12.5, 7.5, 0.0 (percent). The 8-week average overstates the lasting effect.')
+P('<b>How this could be wrong.</b> Week 8 is a single noisy week; users may share accounts or households across groups; free users add orders to the same stores, which lowers store cost per order for everyone, so store cost is left out of the per-user comparison; a season or event in these 8 weeks may not repeat. Intervals are unadjusted for multiple metrics.')
+H('Bonus')
+P('<b>Do night users order more by day?</b> Night users placed 0.432 day orders a week before launch and 0.430 after; others 0.425 and 0.430. There is no visible increase. This comparison is descriptive because users choose to order at night.')
+P('<b>4-week night forecast</b> (weeks from 23 Nov): about 3,436, 3,384, 3,332 and 3,281 orders. Linear trend plus weekday effect; 14-day holdout error 4.6%.')
+H('M7. AI judgment')
+P('<b>Where AI helped.</b> Claude wrote the cleaning SQL, analysis code, dashboard and the first draft of this report.')
+P('<b>How it was checked.</b> Order count, night share and night and day margin were rebuilt in pandas without the SQL (verify.py) and matched.')
+P('<b>Where it was wrong.</b> Its first unit-economics script failed while assigning store cost to the grouped table, and a later check failed because the cost column had been typed as a decimal. Both were fixed by correcting the types and the assignment.')
+SimpleDocTemplate('report.pdf',pagesize=A4,leftMargin=42,rightMargin=42,topMargin=36,bottomMargin=36).build(s)

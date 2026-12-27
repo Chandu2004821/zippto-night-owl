@@ -1,0 +1,7 @@
+orders 316981 night share 16.890390615106547 night cm -21.521774515216574 day cm 97.17427785265578
+night stores {'Bengaluru': 4, 'Mumbai': 4, 'Gurugram': 4, 'Hyderabad': 4}
+Bengaluru cm/order 6.85 8-week total 64188 now -17816
+Gurugram cm/order -44.6 8-week total -217436 now -265380
+Hyderabad cm/order -46.12 8-week total -217196 now -263896
+Mumbai cm/order 0.23 8-week total 1920 now -84422
+adjusted diff 0.09683406443629207 [0.06720642223141003, 0.12646170664117412]
